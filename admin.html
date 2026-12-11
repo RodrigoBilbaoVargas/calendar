@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B132B">
+  <title>Panel Administrativo • 31 Días Contigo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <!-- Pantalla de Login -->
+  <section id="loginView" class="login-view">
+    <div class="login-card">
+      <div class="login-crest">✦</div>
+      <h1 class="login-title">31 Días Contigo</h1>
+      <p class="login-subtitle">Estudio Creativo &amp; Control de Sorpresas</p>
+
+      <form id="loginForm" class="login-form">
+        <div class="field-group">
+          <label for="loginEmail">Correo electrónico</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+        </div>
+        <div class="field-group">
+          <label for="loginPassword">Contraseña</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        </div>
+        <p id="loginError" class="form-error hidden" role="alert"></p>
+        <button id="loginSubmitBtn" type="submit" class="btn-gold">Iniciar sesión</button>
+      </form>
+      <a href="./index.html" class="back-public-link">← Ir al calendario público</a>
+    </div>
+  </section>
+
+  <!-- Panel Administrativo -->
+  <div id="adminApp" class="admin-app hidden">
+    <header class="admin-topbar">
+      <div class="topbar-brand">
+        <span class="brand-star">✦</span>
+        <div>
+          <h1 class="topbar-title">Panel Administrativo</h1>
+          <span id="adminUserEmail" class="topbar-user">Conectado</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a href="./index.html?preview=1" target="_blank" rel="noopener noreferrer" class="btn-outline-gold">
+          Vista Previa Calendario ↗
+        </a>
+        <button id="logoutBtn" type="button" class="btn-ghost">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <!-- Barra Superior de Herramientas -->
+    <section class="toolbar-panel" aria-label="Herramientas globales y configuración">
+      <form id="configForm" class="config-grid">
+        <div class="field-group">
+          <label for="cfgTitle">Título del calendario</label>
+          <input id="cfgTitle" type="text" placeholder="31 Días Contigo" required>
+        </div>
+        <div class="field-group">
+          <label for="cfgSubtitle">Subtítulo</label>
+          <input id="cfgSubtitle" type="text" placeholder="Nuestro Calendario de Adviento • Diciembre">
+        </div>
+        <div class="field-group">
+          <label for="cfgWhatsapp">WhatsApp (con código de país)</label>
+          <input id="cfgWhatsapp" type="tel" placeholder="59170000000" required>
+        </div>
+        <div class="field-group field-year">
+          <label for="cfgYear">Año</label>
+          <input id="cfgYear" type="number" min="2024" max="2099" value="2026" required>
+        </div>
+        <div class="config-save-wrap">
+          <button id="saveConfigBtn" type="submit" class="btn-gold">Guardar configuración</button>
+        </div>
+      </form>
+
+      <div class="toolbar-buttons">
+        <button id="loadSamplesBtn" type="button" class="btn-accent-champagne">
+          ✨ Cargar sorpresas de ejemplo (Días 1 al 9)
+        </button>
+        <div class="backup-buttons">
+          <button id="exportJsonBtn" type="button" class="btn-outline-gold">Exportar Respaldo JSON</button>
+          <label class="btn-outline-gold file-btn-label" for="importJsonInput">
+            Importar JSON
+            <input id="importJsonInput" type="file" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Área Principal: Vista de 31 Días + Editor del Día -->
+    <main class="studio-layout">
+      <!-- Columna Izquierda: Cuadrícula de los 31 Días -->
+      <section class="days-overview-panel" aria-label="Vista general de los 31 días">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Los 31 Días</h2>
+            <p id="overviewStats" class="panel-subtitle">Cargando días...</p>
+          </div>
+        </div>
+        <div id="adminDaysGrid" class="admin-days-grid">
+          <!-- Tarjetas del 1 al 31 -->
+        </div>
+      </section>
+
+      <!-- Columna Derecha: Constructor de Secuencias del Día Seleccionado -->
+      <section class="editor-panel" aria-label="Constructor de secuencias del día">
+        <div class="editor-header">
+          <div class="editor-title-block">
+            <span id="editorDayBadge" class="editor-day-badge">Día 1</span>
+            <h2 class="panel-title">Constructor de Secuencias</h2>
+          </div>
+          <div class="editor-header-actions">
+            <span id="dayPayloadSize" class="size-meter" title="Límite recomendado por documento Firestore">0 KB / 950 KB</span>
+            <button id="mobilePreviewBtn" type="button" class="btn-outline-gold">📱 Vista Previa Móvil</button>
+            <button id="saveDayBtn" type="button" class="btn-gold">Guardar Día en Firebase</button>
+          </div>
+        </div>
+
+        <div class="day-meta-form">
+          <div class="field-group">
+            <label for="dayThemeTitle">Título opcional del día</label>
+            <input id="dayThemeTitle" type="text" placeholder="Ej: Nuestro primer diciembre juntos">
+          </div>
+          <div class="field-group field-status">
+            <label for="dayStatusSelect">Estado</label>
+            <select id="dayStatusSelect">
+              <option value="draft">Borrador (Oculto para ella)</option>
+              <option value="published">Publicado (Visible en su fecha)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Lista ordenada de escenas -->
+        <div id="scenesList" class="scenes-list">
+          <!-- Escenas del día -->
+        </div>
+
+        <!-- Agregar Escena -->
+        <div class="add-scene-bar">
+          <label for="newSceneType" class="add-scene-label">+ Agregar Escena</label>
+          <div class="add-scene-controls">
+            <select id="newSceneType">
+              <option value="carta">1. Carta con Sobre 3D</option>
+              <option value="raspa">2. Raspa y Gana</option>
+              <option value="revelado">3. Fotografía Revelada (Cuarto Oscuro)</option>
+              <option value="puzzle">4. Rompecabezas</option>
+              <option value="memoria">5. Juego de Memoria</option>
+              <option value="candado">6. Candado / Trivia</option>
+              <option value="audio">7. Audio / Canción</option>
+              <option value="timeline">8. Línea de Tiempo</option>
+              <option value="vale">9. Vale WhatsApp</option>
+              <option value="custom">10. Código Libre HTML/CSS/JS</option>
+            </select>
+            <button id="addSceneBtn" type="button" class="btn-accent-champagne">+ Agregar Escena</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Vista Previa Móvil (375x740px) -->
+  <div id="mobilePreviewModal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="preview-modal-shell">
+      <div class="preview-modal-bar">
+        <h3 id="previewModalTitle" class="preview-modal-title">Vista Previa Móvil (375×740)</h3>
+        <button id="closePreviewModalBtn" type="button" class="btn-ghost">Cerrar ✕</button>
+      </div>
+      <div class="phone-bezel">
+        <div class="phone-notch" aria-hidden="true"></div>
+        <iframe id="previewPhoneIframe" class="phone-viewport" title="Vista previa móvil del día"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Duplicar Día -->
+  <div id="duplicateModal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="duplicateModalTitle">
+    <div class="dialog-card">
+      <h3 id="duplicateModalTitle" class="dialog-title">Duplicar Día</h3>
+      <p id="duplicateModalDesc" class="dialog-desc">Elige a qué número de día deseas copiar las escenas y el título.</p>
+      <div class="field-group">
+        <label for="duplicateTargetDay">Día destino (1 al 31)</label>
+        <select id="duplicateTargetDay"></select>
+      </div>
+      <div class="dialog-actions">
+        <button id="cancelDuplicateBtn" type="button" class="btn-ghost">Cancelar</button>
+        <button id="confirmDuplicateBtn" type="button" class="btn-gold">Duplicar aquí</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmación Elegante -->
+  <div id="confirmModal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="dialog-card">
+      <h3 id="confirmModalTitle" class="dialog-title">Confirmar acción</h3>
+      <p id="confirmModalText" class="dialog-desc"></p>
+      <div class="dialog-actions">
+        <button id="confirmCancelBtn" type="button" class="btn-ghost">Cancelar</button>
+        <button id="confirmOkBtn" type="button" class="btn-gold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="adminToastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

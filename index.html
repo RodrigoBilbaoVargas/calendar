@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B132B">
+  <title>31 Días Contigo • Calendario de Adviento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Fondo Noche Invernal: constelaciones, estrellas y nieve en CSS puro -->
+  <div class="night-backdrop" aria-hidden="true">
+    <svg class="constellations-svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+      <g stroke="rgba(230, 194, 122, 0.22)" stroke-width="0.9" fill="none">
+        <polyline points="110,95 190,145 270,110 340,175 290,235 190,145" />
+        <polyline points="830,85 910,125 995,90 1075,160 1020,220" />
+        <polyline points="130,540 210,585 180,670 265,710" />
+        <polyline points="920,510 1015,470 1090,540 1045,635" />
+      </g>
+      <g fill="#E6C27A">
+        <circle class="star-twinkle" cx="110" cy="95" r="2.1" />
+        <circle class="star-twinkle delay-1" cx="190" cy="145" r="2.6" />
+        <circle class="star-twinkle delay-2" cx="270" cy="110" r="1.8" />
+        <circle class="star-twinkle delay-3" cx="340" cy="175" r="2.2" />
+        <circle class="star-twinkle" cx="290" cy="235" r="1.7" />
+        <circle class="star-twinkle delay-2" cx="830" cy="85" r="2.2" />
+        <circle class="star-twinkle" cx="910" cy="125" r="2.8" />
+        <circle class="star-twinkle delay-1" cx="995" cy="90" r="1.9" />
+        <circle class="star-twinkle delay-3" cx="1075" cy="160" r="2.4" />
+        <circle class="star-twinkle delay-2" cx="1020" cy="220" r="1.8" />
+        <circle class="star-twinkle delay-1" cx="130" cy="540" r="2" />
+        <circle class="star-twinkle delay-3" cx="210" cy="585" r="2.4" />
+        <circle class="star-twinkle" cx="180" cy="670" r="1.7" />
+        <circle class="star-twinkle delay-2" cx="265" cy="710" r="2.1" />
+        <circle class="star-twinkle" cx="920" cy="510" r="1.9" />
+        <circle class="star-twinkle delay-2" cx="1015" cy="470" r="2.5" />
+        <circle class="star-twinkle delay-1" cx="1090" cy="540" r="2" />
+        <circle class="star-twinkle delay-3" cx="1045" cy="635" r="2.2" />
+        <circle class="star-twinkle delay-1" cx="540" cy="70" r="1.8" />
+        <circle class="star-twinkle delay-3" cx="655" cy="120" r="2.3" />
+        <circle class="star-twinkle delay-2" cx="470" cy="280" r="1.5" />
+        <circle class="star-twinkle" cx="760" cy="310" r="1.6" />
+        <circle class="star-twinkle delay-2" cx="590" cy="760" r="2" />
+      </g>
+    </svg>
+    <div class="snow-layer snow-back"></div>
+    <div class="snow-layer snow-mid"></div>
+    <div class="snow-layer snow-front"></div>
+  </div>
+
+  <!-- Banner de Modo Vista Previa (solo activo con sesión Firebase Auth + ?preview=1) -->
+  <div id="previewBanner" class="preview-banner hidden" role="status">
+    <span>✨ Modo Vista Previa (Admin) — Todos los días desbloqueados</span>
+    <a id="previewBackLink" href="./admin.html" class="preview-back-link">Volver al Panel</a>
+  </div>
+
+  <!-- Contenedor Principal Mobile-First -->
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-crest" aria-hidden="true">
+        <span class="crest-line"></span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2l2.1 6.4L20.5 10l-6.4 1.6L12 18l-2.1-6.4L3.5 10l6.4-1.6L12 2z" fill="rgba(230,194,122,0.22)" />
+        </svg>
+        <span class="crest-line"></span>
+      </div>
+      <h1 id="calTitle" class="cal-title">31 Días Contigo</h1>
+      <p id="calSubtitle" class="cal-subtitle">Nuestro Calendario de Adviento • Diciembre</p>
+
+      <div class="status-panel">
+        <div class="progress-row">
+          <span id="progressText" class="progress-text">0 de 31 días completados</span>
+          <span id="progressPercent" class="progress-percent">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="31" aria-valuenow="0" id="progressBar">
+          <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div class="countdown-row">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+          <span id="countdownLabel">Próxima sorpresa en</span>
+          <strong id="countdownTimer" class="countdown-timer">--:--:--</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Pestaña 1: Calendario -->
+      <section id="viewCalendar" class="tab-view active" aria-labelledby="tabBtnCalendar">
+        <div id="preDecNotice" class="pre-dec-notice hidden"></div>
+        <div id="calendarGrid" class="calendar-grid" aria-live="polite">
+          <!-- Renderizado dinámico de los 31 días -->
+        </div>
+      </section>
+
+      <!-- Pestaña 2: Mis Vales -->
+      <section id="viewVouchers" class="tab-view hidden" aria-labelledby="tabBtnVouchers">
+        <div class="section-intro">
+          <h2 class="section-title">Mis Vales</h2>
+          <p class="section-desc">Tus cupones románticos desbloqueados, listos para hacerse realidad.</p>
+        </div>
+        <div id="vouchersList" class="vouchers-list">
+          <!-- Renderizado dinámico de vales -->
+        </div>
+      </section>
+
+      <!-- Pestaña 3: Nuestro Jardín -->
+      <section id="viewGarden" class="tab-view hidden" aria-labelledby="tabBtnGarden">
+        <div class="section-intro">
+          <h2 class="section-title">Nuestro Jardín</h2>
+          <p class="section-desc">Cada día completado hace florecer una luz eterna en nuestra noche invernal.</p>
+        </div>
+
+        <div class="garden-stage">
+          <div class="garden-sky">
+            <div class="garden-moon" aria-hidden="true"></div>
+            <div id="gardenSkyCount" class="garden-counter">0 / 31 luces encendidas</div>
+          </div>
+          <div id="gardenGrid" class="garden-grid">
+            <!-- Flores luminosas y estrellas por cada día completado -->
+          </div>
+          <div class="garden-meadow" aria-hidden="true"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Barra de Navegación Inferior Fija -->
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button id="tabBtnCalendar" class="nav-tab active" data-tab="calendar" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="3"></rect>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+        <path d="M12 13.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2.8-1.6z" fill="currentColor" stroke="none"></path>
+      </svg>
+      <span>Calendario</span>
+    </button>
+
+    <button id="tabBtnVouchers" class="nav-tab" data-tab="vouchers" type="button">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8z"></path>
+          <line x1="9.5" y1="6.5" x2="9.5" y2="17.5" stroke-dasharray="2 2"></line>
+        </svg>
+        <span id="voucherBadge" class="nav-badge hidden">0</span>
+      </div>
+      <span>Mis Vales</span>
+    </button>
+
+    <button id="tabBtnGarden" class="nav-tab" data-tab="garden" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path d="M12 21v-8"></path>
+        <path d="M12 13c-3 0-5-2.2-5-5 2.5 0 4.5 1.5 5 5z"></path>
+        <path d="M12 13c3 0 5-2.2 5-5-2.5 0-4.5 1.5-5 5z"></path>
+        <circle cx="12" cy="6" r="2.3" fill="currentColor" stroke="none"></circle>
+        <path d="M8 21h8"></path>
+      </svg>
+      <span>Nuestro Jardín</span>
+    </button>
+  </nav>
+
+  <!-- Modal Pantalla Completa: Visor de Experiencias por Escenas -->
+  <div id="experienceModal" class="experience-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalDayTitle">
+    <div class="modal-topbar">
+      <div class="modal-header-row">
+        <div class="modal-title-group">
+          <span id="modalDayBadge" class="modal-day-badge">Día 1</span>
+          <h2 id="modalDayTitle" class="modal-day-title">Sorpresa</h2>
+        </div>
+        <button id="closeModalBtn" class="modal-close-btn" type="button" aria-label="Cerrar sorpresa">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="sceneSegments" class="scene-segments" aria-hidden="true"></div>
+      <div id="sceneStepLabel" class="scene-step-label">Escena 1 de 1</div>
+    </div>
+
+    <div id="sceneStage" class="scene-stage">
+      <!-- Escena activa renderizada dinámicamente -->
+    </div>
+
+    <div class="modal-footer">
+      <p id="sceneActionHint" class="scene-action-hint"></p>
+      <button id="sceneNextBtn" class="btn-primary-gold" type="button" disabled>
+        Continuar sorpresa →
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Tierno para Día Borrador / Vacío -->
+  <div id="noticeModal" class="notice-modal hidden" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="notice-card">
+      <div class="notice-sparkles" aria-hidden="true">✨</div>
+      <h3 id="noticeTitle" class="notice-title">Día en preparación</h3>
+      <p id="noticeText" class="notice-text">Preparando tu sorpresa de hoy con mucho amor... Vuelve en un ratito ✨</p>
+      <button id="closeNoticeBtn" class="btn-primary-gold" type="button">Volver al calendario</button>
+    </div>
+  </div>
+
+  <!-- Contenedor de Partículas de Celebración -->
+  <div id="celebrationLayer" class="celebration-layer" aria-hidden="true"></div>
+
+  <!-- Contenedor de Toasts -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
