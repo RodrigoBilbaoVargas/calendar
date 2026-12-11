@@ -49,6 +49,9 @@ const appState = {
   activeDay: null,
   activeDayData: null,
   activeSceneIdx: 0,
+  maxReachedSceneIdx: 0,
+  dockedSceneKey: null,
+  dockAudioRef: null,
   sceneUnlocked: false,
   sceneCleanup: null,
   lastDateKey: "",
@@ -760,10 +763,49 @@ function renderGarden() {
 // =========================================================
 // Visor de Experiencias Combinadas por Escenas
 // =========================================================
+function clearAudioDock() {
+  if (appState.dockAudioRef) {
+    appState.dockAudioRef.pause();
+    appState.dockAudioRef.src = "";
+    appState.dockAudioRef = null;
+  }
+  const dock = document.getElementById("day-audio-dock");
+  const slot = document.getElementById("dockPlayerSlot");
+  if (slot) slot.innerHTML = "";
+  if (dock) {
+    dock.classList.add("hidden");
+    dock.classList.remove("expanded", "minimized");
+  }
+  appState.dockedSceneKey = null;
+}
+
+function setAudioDockMode(mode) {
+  const dock = document.getElementById("day-audio-dock");
+  const slot = document.getElementById("dockPlayerSlot");
+  if (!dock || !slot) return;
+
+  if (mode === "hidden" || !slot.hasChildNodes()) {
+    dock.classList.add("hidden");
+    dock.classList.remove("expanded", "minimized");
+    return;
+  }
+
+  dock.classList.remove("hidden");
+  if (mode === "expanded") {
+    dock.classList.remove("minimized");
+    dock.classList.add("expanded");
+  } else if (mode === "minimized") {
+    dock.classList.remove("expanded");
+    dock.classList.add("minimized");
+  }
+}
+
 function openDayExperience(day, dayDoc) {
+  clearAudioDock();
   appState.activeDay = day;
   appState.activeDayData = dayDoc;
   appState.activeSceneIdx = 0;
+  appState.maxReachedSceneIdx = 0;
 
   if (!appState.openedDays.includes(day)) {
     appState.openedDays.push(day);
@@ -788,6 +830,7 @@ function closeExperienceModal() {
     appState.sceneCleanup();
     appState.sceneCleanup = null;
   }
+  clearAudioDock();
   const modal = document.getElementById("experienceModal");
   const stage = document.getElementById("sceneStage");
   if (modal) modal.classList.add("hidden");
@@ -825,13 +868,31 @@ function renderActiveScene() {
 
   stage.innerHTML = "";
   stage.scrollTop = 0;
+  appState.maxReachedSceneIdx = Math.max(appState.maxReachedSceneIdx, idx);
 
   if (segmentsEl) {
     segmentsEl.innerHTML = "";
     scenes.forEach((_, sIdx) => {
-      const seg = createEl("div", `scene-segment${sIdx < idx ? " done" : sIdx === idx ? " current" : ""}`);
+      const segClass = sIdx < idx ? " done" : sIdx === idx ? " current" : sIdx <= appState.maxReachedSceneIdx ? " done" : "";
+      const seg = createEl("div", `scene-segment${segClass}`);
+      if (sIdx <= appState.maxReachedSceneIdx && sIdx !== idx) {
+        seg.title = `Ir a la escena ${sIdx + 1}`;
+        seg.addEventListener("click", () => {
+          appState.activeSceneIdx = sIdx;
+          renderActiveScene();
+        });
+      }
       segmentsEl.appendChild(seg);
     });
+  }
+
+  if (scene.type !== "audio") {
+    const slot = document.getElementById("dockPlayerSlot");
+    if (slot && slot.hasChildNodes()) {
+      setAudioDockMode("minimized");
+    } else {
+      setAudioDockMode("hidden");
+    }
   }
 
   const moduleName = MODULE_NAMES[scene.type] || "Sorpresa";
@@ -872,7 +933,7 @@ function renderActiveScene() {
       renderSceneCandado(stage, scene);
       break;
     case "audio":
-      renderSceneAudio(stage, scene);
+      renderSceneAudio(stage, scene, idx);
       break;
     case "timeline":
       renderSceneTimeline(stage, scene);
@@ -1605,57 +1666,186 @@ function renderSceneCandado(stage, scene) {
 // =========================================================
 // 7. AUDIO / CANCIÓN
 // =========================================================
-function renderSceneAudio(stage, scene) {
+function parseSongEmbed(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return null;
+  const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+
+  let urlObj;
+  try {
+    urlObj = new URL(normalized);
+  } catch {
+    return null;
+  }
+
+  const host = urlObj.hostname.toLowerCase();
+
+  if (host === "open.spotify.com" || host === "play.spotify.com") {
+    const spotifyMatch = urlObj.pathname.match(/^(?:\/intl-[a-z-]+)?\/(?:embed\/)?(track|album|playlist)\/([A-Za-z0-9]+)/i);
+    if (spotifyMatch) {
+      const type = spotifyMatch[1].toLowerCase();
+      const id = spotifyMatch[2];
+      return {
+        provider: "spotify",
+        embedUrl: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`,
+        originalUrl: normalized
+      };
+    }
+  }
+
+  if (host === "youtu.be") {
+    const idMatch = urlObj.pathname.match(/^\/([A-Za-z0-9_-]{6,})/);
+    if (idMatch) {
+      return {
+        provider: "youtube",
+        embedUrl: `https://www.youtube.com/embed/${idMatch[1]}`,
+        originalUrl: normalized
+      };
+    }
+  }
+
+  if (host === "youtube.com" || host === "www.youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+    let videoId = urlObj.searchParams.get("v");
+    if (!videoId) {
+      const pathMatch = urlObj.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{6,})/);
+      if (pathMatch) videoId = pathMatch[1];
+    }
+    if (videoId && /^[A-Za-z0-9_-]{6,}$/.test(videoId)) {
+      return {
+        provider: "youtube",
+        embedUrl: `https://www.youtube.com/embed/${videoId}?playsinline=1`,
+        originalUrl: normalized
+      };
+    }
+  }
+
+  return null;
+}
+
+function renderSceneAudio(stage, scene, sceneIdx) {
   const card = createEl("div", "audio-card");
+  const sceneKey = `${appState.activeDay}_${sceneIdx}`;
+  const slot = document.getElementById("dockPlayerSlot");
 
   if (scene.mode === "song") {
+    const rawUrl = String(scene.songUrl || "").trim();
+    const embedInfo = parseSongEmbed(rawUrl);
+
+    if (embedInfo) {
+      if (appState.dockedSceneKey !== sceneKey && slot) {
+        clearAudioDock();
+        const iframe = document.createElement("iframe");
+        iframe.src = embedInfo.embedUrl;
+        iframe.title = scene.songTitle || "Reproductor musical";
+        iframe.width = "100%";
+        iframe.height = "100%";
+        iframe.setAttribute("frameborder", "0");
+        iframe.className = "dock-embed-iframe";
+        iframe.style.borderRadius = "14px";
+
+        if (embedInfo.provider === "spotify") {
+          iframe.loading = "lazy";
+          iframe.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+        } else {
+          iframe.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+          iframe.allowFullscreen = true;
+        }
+
+        slot.appendChild(iframe);
+        appState.dockedSceneKey = sceneKey;
+      }
+
+      setAudioDockMode("expanded");
+
+      card.appendChild(createEl("h3", "song-title", scene.songTitle || "Nuestra Canción"));
+      if (scene.note) {
+        card.appendChild(createEl("p", "song-note song-note-embedded", scene.note));
+      }
+
+      const linkLabel = embedInfo.provider === "spotify" ? "Abrir en Spotify ↗" : "Abrir en YouTube ↗";
+      const externalLink = createEl("a", "song-external-link", linkLabel);
+      externalLink.href = embedInfo.originalUrl;
+      externalLink.target = "_blank";
+      externalLink.rel = "noopener noreferrer";
+      card.appendChild(externalLink);
+
+      setSceneUnlocked(true, "La música seguirá sonando mientras avanzas ♫");
+      stage.appendChild(card);
+      return;
+    }
+
+    clearAudioDock();
     const vinyl = createEl("div", "vinyl-disc", "♫");
     const title = createEl("h3", "song-title", scene.songTitle || "Nuestra Canción");
     const note = createEl("p", "song-note", scene.note || "Escucha esta canción pensando en nosotros.");
     card.append(vinyl, title, note);
 
-    if (scene.songUrl) {
-      const link = createEl("a", "song-link-btn", "Escuchar canción ♫");
-      link.href = scene.songUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.addEventListener("click", () => {
-        setSceneUnlocked(true, "¡Disfruta la canción! ♥");
-      });
-      card.appendChild(link);
-
-      const skipWrap = createEl("div", "");
-      skipWrap.style.marginTop = "14px";
-      const markHeard = createEl("button", "btn-secondary-ghost", "Ya la escuché ✨");
-      markHeard.type = "button";
-      markHeard.addEventListener("click", () => {
-        setSceneUnlocked(true, "¡Canción marcada como escuchada!");
-      });
-      skipWrap.appendChild(markHeard);
-      card.appendChild(skipWrap);
-      setSceneUnlocked(false, "Toca para abrir la canción y continuar");
-    } else {
-      setSceneUnlocked(true, "");
+    if (rawUrl) {
+      const safeHref = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const externalLink = createEl("a", "song-external-link", "Abrir en la app completa ↗");
+      externalLink.href = safeHref;
+      externalLink.target = "_blank";
+      externalLink.rel = "noopener noreferrer";
+      card.appendChild(externalLink);
     }
 
+    setSceneUnlocked(true, "Disfruta la música y continúa cuando quieras ♫");
     stage.appendChild(card);
     return;
   }
 
-  // Modo voz
-  const player = createEl("div", "voice-player");
+  // Modo voz con reproductor persistente en #day-audio-dock
+  card.appendChild(createEl("h3", "song-title", "Nota de voz"));
   if (scene.note) {
-    player.appendChild(createEl("p", "song-note", scene.note));
+    card.appendChild(createEl("p", "song-note", scene.note));
   }
 
-  const playBtn = createEl("button", "play-circle-btn", "▶");
+  if (scene.transcript) {
+    const trBox = createEl("div", "transcript-box");
+    trBox.appendChild(createEl("strong", "", "Transcripción: "));
+    trBox.appendChild(document.createTextNode(scene.transcript));
+    card.appendChild(trBox);
+  }
+
+  stage.appendChild(card);
+
+  if (!scene.audioBase64) {
+    clearAudioDock();
+    setSceneUnlocked(true, "Lee el mensaje de voz");
+    return;
+  }
+
+  if (appState.dockedSceneKey === sceneKey && slot && slot.hasChildNodes()) {
+    setAudioDockMode("expanded");
+    setSceneUnlocked(true, "La nota seguirá sonando aunque continúes ♥");
+    return;
+  }
+
+  clearAudioDock();
+  if (!slot) {
+    setSceneUnlocked(true, "");
+    return;
+  }
+
+  const audio = document.createElement("audio");
+  audio.src = scene.audioBase64;
+  audio.preload = "metadata";
+  appState.dockAudioRef = audio;
+  appState.dockedSceneKey = sceneKey;
+
+  const voiceDock = createEl("div", "dock-voice-player");
+  const topRow = createEl("div", "dock-voice-top");
+
+  const playBtn = createEl("button", "play-circle-btn dock-play-btn", "▶");
   playBtn.type = "button";
   playBtn.setAttribute("aria-label", "Reproducir nota de voz");
 
   const wave = createEl("div", "waveform-bars");
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 14; i++) {
     wave.appendChild(createEl("span", "wave-bar"));
   }
+
+  topRow.append(playBtn, wave);
 
   const timeRow = createEl("div", "audio-time-row");
   const curTimeEl = createEl("span", "", "0:00");
@@ -1667,27 +1857,12 @@ function renderSceneAudio(stage, scene) {
   const durTimeEl = createEl("span", "", "0:00");
   timeRow.append(curTimeEl, scrubber, durTimeEl);
 
-  player.append(playBtn, wave, timeRow);
-
-  if (scene.transcript) {
-    const trBox = createEl("div", "transcript-box");
-    trBox.appendChild(createEl("strong", "", "Transcripción: "));
-    trBox.appendChild(document.createTextNode(scene.transcript));
-    player.appendChild(trBox);
-  }
-
-  card.appendChild(player);
-  stage.appendChild(card);
-
-  if (!scene.audioBase64) {
-    playBtn.disabled = true;
-    setSceneUnlocked(true, "Lee el mensaje de voz");
-    return;
-  }
+  voiceDock.append(audio, topRow, timeRow);
+  slot.appendChild(voiceDock);
+  setAudioDockMode("expanded");
 
   setSceneUnlocked(false, "Reproduce la nota de voz para continuar");
 
-  const audio = new Audio(scene.audioBase64);
   audio.addEventListener("loadedmetadata", () => {
     durTimeEl.textContent = formatAudioTime(audio.duration);
   });
@@ -1714,7 +1889,7 @@ function renderSceneAudio(stage, scene) {
       audio.play().then(() => {
         playBtn.textContent = "❚❚";
         wave.classList.add("playing");
-        setSceneUnlocked(true, "Escuchando nota de voz...");
+        setSceneUnlocked(true, "La nota seguirá sonando aunque continúes ♥");
       }).catch(() => {
         showToast("No se pudo reproducir el audio");
         setSceneUnlocked(true, "");
@@ -1725,11 +1900,6 @@ function renderSceneAudio(stage, scene) {
       wave.classList.remove("playing");
     }
   });
-
-  appState.sceneCleanup = () => {
-    audio.pause();
-    audio.src = "";
-  };
 }
 
 // =========================================================

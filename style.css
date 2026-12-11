@@ -944,6 +944,7 @@ body {
 
 .scene-segment.done {
   background: var(--gold-champagne);
+  cursor: pointer;
 }
 
 .scene-segment.current {
@@ -957,6 +958,135 @@ body {
   font-size: 0.76rem;
   color: var(--gold-champagne);
   letter-spacing: 0.03em;
+}
+
+/* Reproductor persistente entre escenas del día */
+.day-audio-dock {
+  position: relative;
+  flex-shrink: 0;
+  background: linear-gradient(155deg, rgba(16, 28, 61, 0.96) 0%, rgba(11, 19, 43, 0.98) 100%);
+  border: 1px solid rgba(230, 194, 122, 0.38);
+  box-shadow: 0 10px 26px rgba(3, 8, 22, 0.5);
+  overflow: hidden;
+  transition:
+    width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.day-audio-dock.expanded {
+  width: calc(100% - 32px);
+  max-width: 528px;
+  height: 152px;
+  margin: 14px auto 0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.day-audio-dock.expanded .dock-indicator {
+  display: none;
+}
+
+.day-audio-dock.minimized {
+  width: 100%;
+  max-width: 560px;
+  height: 80px;
+  margin: 0 auto;
+  padding: 4px 10px;
+  border-radius: 0 0 14px 14px;
+  border-top: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(11, 19, 43, 0.96);
+}
+
+.dock-indicator {
+  flex: 0 0 auto;
+  max-width: 108px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--gold-champagne);
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+}
+
+.dock-player-slot {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.dock-voice-player {
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.dock-voice-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dock-play-btn {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  font-size: 1rem;
+}
+
+.day-audio-dock.minimized .dock-voice-player {
+  padding: 4px 6px;
+  gap: 4px;
+}
+
+.day-audio-dock.minimized .dock-play-btn {
+  width: 38px;
+  height: 38px;
+  font-size: 0.85rem;
+}
+
+.day-audio-dock.minimized .waveform-bars {
+  height: 20px;
+  overflow: hidden;
+}
+
+.day-audio-dock.minimized .waveform-bars.playing .wave-bar {
+  animation-name: waveDanceMini;
+}
+
+@keyframes waveDanceMini {
+  0%, 100% { height: 6px; }
+  50% { height: 18px; }
+}
+
+.day-audio-dock.minimized .audio-time-row {
+  font-size: 0.68rem;
+  gap: 6px;
+}
+
+.dock-embed-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 14px;
 }
 
 .scene-stage {
@@ -1816,6 +1946,67 @@ body {
   font-size: 0.92rem;
   text-decoration: none;
   box-shadow: 0 6px 20px rgba(212, 175, 55, 0.38);
+}
+
+.song-embed-wrap {
+  width: 100%;
+  margin: 12px 0 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(230, 194, 122, 0.28);
+  background: #090F22;
+  box-shadow: 0 10px 24px rgba(3, 8, 22, 0.45);
+}
+
+.song-embed-wrap.is-spotify {
+  line-height: 0;
+}
+
+.song-iframe-spotify {
+  display: block;
+  width: 100%;
+  height: 152px;
+  border: none;
+  border-radius: 14px;
+}
+
+.song-embed-wrap.is-youtube {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 230px;
+}
+
+.song-iframe-youtube {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 14px;
+}
+
+.song-note-embedded {
+  margin-bottom: 12px;
+}
+
+.song-external-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 194, 122, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--gold-champagne);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.song-external-link:hover {
+  background: rgba(230, 194, 122, 0.14);
+  border-color: var(--gold-champagne);
 }
 
 /* 8. TIMELINE (Carrusel táctil Polaroid) */

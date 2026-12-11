@@ -24,7 +24,7 @@ const SCENE_LABELS = {
 
 const PREVIEW_PAYLOAD_KEY = "calendario_admin_preview_payload";
 const MAX_IMAGE_BYTES = 200 * 1024;
-const MAX_AUDIO_BYTES = 450 * 1024;
+const MAX_AUDIO_BYTES = 600 * 1024;
 const MAX_RECORD_SECONDS = 40;
 
 const adminState = {
@@ -926,7 +926,16 @@ function populateSceneForm(body, scene) {
         const timerEl = createEl("span", "rec-timer hidden", "00:00 / 00:40");
         const uploadInput = createEl("input");
         uploadInput.type = "file";
-        uploadInput.accept = "audio/*";
+        uploadInput.accept = "audio/*,.mp3,.m4a,.ogg";
+
+        const audioErrorEl = createEl("p", "form-error hidden");
+        audioErrorEl.setAttribute("role", "alert");
+
+        const audioSizeInfo = createEl(
+          "span",
+          `image-meta-info${scene.audioBase64 ? "" : " hidden"}`,
+          scene.audioBase64 ? `Audio guardado (~${Math.round(scene.audioBase64.length / 1024)} KB en Base64)` : ""
+        );
 
         const audioPreview = createEl("audio", `audio-preview-el${scene.audioBase64 ? "" : " hidden"}`);
         audioPreview.controls = true;
@@ -936,8 +945,12 @@ function populateSceneForm(body, scene) {
         clearAudioBtn.type = "button";
         clearAudioBtn.addEventListener("click", () => {
           scene.audioBase64 = "";
+          uploadInput.value = "";
           audioPreview.src = "";
           audioPreview.classList.add("hidden");
+          audioSizeInfo.textContent = "";
+          audioSizeInfo.classList.add("hidden");
+          audioErrorEl.classList.add("hidden");
           clearAudioBtn.classList.add("hidden");
           updatePayloadSizeMeter();
         });
@@ -981,14 +994,22 @@ function populateSceneForm(body, scene) {
             };
             mediaRecorder.onstop = () => {
               const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
-              if (blob.size > MAX_AUDIO_BYTES) {
-                showAdminToast("La grabación superó el límite recomendado (~450 KB). Intenta un mensaje más corto.", true);
+              if (blob.size >= MAX_AUDIO_BYTES) {
+                const msg = `La grabación (${Math.round(blob.size / 1024)} KB) supera el límite de 600 KB para proteger el máximo de 1 MB de Firestore.`;
+                audioErrorEl.textContent = msg;
+                audioErrorEl.classList.remove("hidden");
+                showAdminToast(msg, true);
+                finishRec();
+                return;
               }
+              audioErrorEl.classList.add("hidden");
               const reader = new FileReader();
               reader.onloadend = () => {
                 scene.audioBase64 = String(reader.result || "");
                 audioPreview.src = scene.audioBase64;
                 audioPreview.classList.remove("hidden");
+                audioSizeInfo.textContent = `Audio listo: ${Math.round(blob.size / 1024)} KB (Base64: ${Math.round(scene.audioBase64.length / 1024)} KB)`;
+                audioSizeInfo.classList.remove("hidden");
                 clearAudioBtn.classList.remove("hidden");
                 updatePayloadSizeMeter();
               };
@@ -1018,16 +1039,36 @@ function populateSceneForm(body, scene) {
         uploadInput.addEventListener("change", (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
-          if (file.size > MAX_AUDIO_BYTES) {
-            showAdminToast("El audio es muy pesado (> 450 KB) para guardarse en Firestore.", true);
+          audioErrorEl.classList.add("hidden");
+
+          const isAudioMime = file.type && file.type.startsWith("audio/");
+          const isAllowedExt = /\.(mp3|m4a|ogg|wav|webm|aac)$/i.test(file.name);
+          if (!isAudioMime && !isAllowedExt) {
+            const msg = "Formato no compatible. Sube un archivo de audio (.mp3, .m4a u .ogg).";
+            audioErrorEl.textContent = msg;
+            audioErrorEl.classList.remove("hidden");
+            showAdminToast(msg, true);
             uploadInput.value = "";
             return;
           }
+
+          if (file.size >= MAX_AUDIO_BYTES) {
+            const fileKb = Math.ceil(file.size / 1024);
+            const msg = `El archivo "${file.name}" pesa ${fileKb} KB y supera el límite de 600 KB. Usa un audio más corto o comprimido para proteger el límite de 1 MB de Firestore.`;
+            audioErrorEl.textContent = msg;
+            audioErrorEl.classList.remove("hidden");
+            showAdminToast(msg, true);
+            uploadInput.value = "";
+            return;
+          }
+
           const reader = new FileReader();
           reader.onloadend = () => {
             scene.audioBase64 = String(reader.result || "");
             audioPreview.src = scene.audioBase64;
             audioPreview.classList.remove("hidden");
+            audioSizeInfo.textContent = `Archivo cargado: ${Math.ceil(file.size / 1024)} KB (Base64: ${Math.round(scene.audioBase64.length / 1024)} KB)`;
+            audioSizeInfo.classList.remove("hidden");
             clearAudioBtn.classList.remove("hidden");
             updatePayloadSizeMeter();
           };
@@ -1037,8 +1078,10 @@ function populateSceneForm(body, scene) {
         recControls.append(recBtn, timerEl);
         recBox.append(
           recControls,
-          createField("O subir archivo de audio corto (< 450 KB)", uploadInput),
+          createField("O subir archivo de audio (.mp3, .m4a, .ogg • menos de 600 KB)", uploadInput),
+          audioErrorEl,
           audioPreview,
+          audioSizeInfo,
           clearAudioBtn
         );
 
